@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_name">CyberHUD Sim</string>
+    <string name="login_title">CYBERHUD // VIP GATE</string>
+    <string name="login_subtitle">Unlock the ImGui-style tactical overlay &amp; Python hook sandbox</string>
+    <string name="activation_key_label">VIP ACTIVATION KEY</string>
+    <string name="get_key_button">GET KEY</string>
+    <string name="unlock_button">VERIFY &amp; UNLOCK</string>
+    <string name="verifying_label">VERIFYING...</string>
+    <string name="login_footer_note">Simulated HUD Overlay Environment • No Root Required</string>
+
+    <string name="cd_vip_emblem">VIP Security Emblem</string>
+    <string name="cd_key_icon">Activation Key Icon</string>
+    <string name="cd_fps_hud">FPS &amp; Ping Telemetry</string>
+    <string name="cd_html5_mode">Switch to Single-File HTML5 Mode</string>
+    <string name="cd_export_html">Export Single-File HTML Simulator</string>
+    <string name="cd_lock_session">Lock VIP Session</string>
+    <string name="cd_floating_bubble">Toggle Mod Menu Overlay</string>
+    <string name="cd_collapse_menu">Collapse Mod Menu</string>
+    <string name="cd_back_native">Back to Native HUD</string>
+    <string name="cd_copy_html">Copy Single-File HTML Code</string>
+</resources>

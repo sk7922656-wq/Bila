@@ -1,0 +1,6 @@
+{
+  "name": "CyberHUD Sim",
+  "description": "Interactive cyberpunk Android Mod Menu & Tactical HUD overlay simulator with ESP preview, FOV crosshair, FPS telemetry, Python hook terminal, and exportable single-file HTML5 app.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

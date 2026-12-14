@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CYBERHUD // Android Mod Menu Simulator</title>
+  <style>
+    :root {
+      --void: #06070b;
+      --obsidian: #0d1018;
+      --glass: rgba(14, 18, 28, 0.88);
+      --card: #151a28;
+      --border: #27314a;
+      --crimson: #ff2a4b;
+      --crimson-dim: rgba(255, 42, 75, 0.18);
+      --cyan: #00f0ff;
+      --cyan-dim: rgba(0, 240, 255, 0.16);
+      --green: #00ff9c;
+      --amber: #ffb800;
+      --text: #f3f6ff;
+      --muted: #8f9bb8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--void);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .mono {
+      font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+    }
+
+    /* Arena Canvas */
+    #arenaCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    /* Top 120 FPS & Ping Telemetry HUD */
+    #topHud {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.14);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .hud-pill.boosted {
+      border-color: rgba(0, 255, 156, 0.65);
+      box-shadow: 0 0 20px rgba(0, 255, 156, 0.22);
+    }
+
+    .hud-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--amber);
+    }
+
+    .hud-pill.boosted .hud-dot {
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    /* Login Gate */
+    #loginScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 20% 20%, rgba(0, 240, 255, 0.12), transparent 55%),
+                  radial-gradient(circle at 80% 80%, rgba(255, 42, 75, 0.16), transparent 55%),
+                  var(--void);
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1.5px solid var(--cyan);
+      box-shadow: 0 0 32px rgba(0, 240, 255, 0.16), inset 0 0 20px rgba(255, 42, 75, 0.08);
+      border-radius: 18px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .emblem {
+      width: 58px;
+      height: 58px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle, var(--crimson-dim), var(--card));
+      border: 1.5px solid var(--cyan);
+      color: var(--cyan);
+      font-weight: 800;
+      font-size: 20px;
+    }
+
+    .login-title {
+      margin: 0 0 6px;
+      font-size: 20px;
+      letter-spacing: 1.4px;
+      font-weight: 800;
+    }
+
+    .login-sub {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .key-input {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(8, 10, 16, 0.9);
+      color: var(--text);
+      font-size: 13px;
+      letter-spacing: 0.8px;
+      outline: none;
+      margin-bottom: 10px;
+      user-select: text;
+    }
+
+    .key-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.25);
+    }
+
+    .error-msg {
+      color: var(--crimson);
+      font-size: 11px;
+      min-height: 16px;
+      margin-bottom: 10px;
+      text-align: left;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.7px;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-cyan {
+      flex: 0.9;
+      background: var(--cyan-dim);
+      color: var(--cyan);
+      border: 1px solid var(--cyan);
+    }
+
+    .btn-crimson {
+      flex: 1.2;
+      background: var(--crimson);
+      color: #fff;
+      box-shadow: 0 0 16px rgba(255, 42, 75, 0.45);
+    }
+
+    /* Draggable Floating Bubble */
+    #floatingBubble {
+      position: fixed;
+      left: 14px;
+      top: 76px;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      z-index: 40;
+      display: none;
+      place-items: center;
+      background: radial-gradient(circle at 30% 30%, #1d2538, var(--void));
+      border: 2px solid var(--cyan);
+      box-shadow: 0 0 22px rgba(255, 42, 75, 0.55), 0 0 10px rgba(0, 240, 255, 0.5);
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #floatingBubble:active {
+      cursor: grabbing;
+    }
+
+    .bubble-ring {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid var(--crimson);
+      display: grid;
+      place-items: center;
+    }
+
+    .bubble-core {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+    }
+
+    /* Floating Mod Menu Panel */
+    #modPanel {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      width: calc(100% - 24px);
+      max-width: 430px;
+      max-height: 74vh;
+      display: none;
+      flex-direction: column;
+      z-index: 30;
+      border-radius: 16px;
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1.3px solid rgba(0, 240, 255, 0.72);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75), 0 0 26px rgba(255, 42, 75, 0.18);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 14px;
+      background: linear-gradient(90deg, rgba(0, 240, 255, 0.15), rgba(21, 26, 40, 0.9), rgba(255, 42, 75, 0.18));
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+
+    .panel-sub {
+      font-size: 10px;
+      color: var(--cyan);
+    }
+
+    .collapse-btn {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .panel-body {
+      padding: 10px 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .control-card {
+      background: rgba(21, 26, 40, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .control-label {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .control-desc {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Switch */
+    .switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider-track {
+      position: absolute;
+      inset: 0;
+      border-radius: 24px;
+      background: #0a0d14;
+      border: 1px solid var(--border);
+      transition: 0.2s;
+      cursor: pointer;
+    }
+
+    .slider-track::before {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 2px;
+      top: 2px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: 0.2s;
+    }
+
+    .switch input:checked + .slider-track {
+      background: var(--crimson);
+      border-color: var(--crimson);
+      box-shadow: 0 0 12px rgba(255, 42, 75, 0.5);
+    }
+
+    .switch input:checked + .slider-track.cyan {
+      background: var(--cyan);
+      border-color: var(--cyan);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.5);
+    }
+
+    .switch input:checked + .slider-track::before {
+      transform: translateX(20px);
+      background: var(--void);
+    }
+
+    .range-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      height: 6px;
+    }
+
+    /* Python & Memory Injection Terminal */
+    .terminal-dock {
+      border-top: 1px solid var(--border);
+      background: rgba(5, 7, 11, 0.94);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .terminal-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    #terminalLog {
+      height: 92px;
+      overflow-y: auto;
+      background: #030508;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 10.5px;
+      line-height: 1.45;
+      user-select: text;
+    }
+
+    .log-cmd { color: var(--cyan); }
+    .log-info { color: var(--muted); }
+    .log-hex { color: #ff7c95; }
+    .log-warn { color: var(--amber); }
+    .log-ok { color: var(--green); font-weight: 700; }
+
+    #injectBtn {
+      width: 100%;
+      padding: 11px;
+      border-radius: 10px;
+      border: 1px solid var(--crimson);
+      background: var(--crimson);
+      color: #fff;
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.9px;
+      cursor: pointer;
+      box-shadow: 0 0 16px rgba(255, 42, 75, 0.4);
+    }
+
+    #injectBtn.done {
+      background: rgba(0, 255, 156, 0.16);
+      border-color: var(--green);
+      color: var(--green);
+      box-shadow: 0 0 14px rgba(0, 255, 156, 0.25);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="arenaCanvas"></canvas>
+
+  <!-- 120 FPS & Ping Telemetry HUD -->
+  <div id="topHud">
+    <div id="fpsPill" class="hud-pill mono">
+      <span class="hud-dot"></span>
+      <span id="fpsText">59 FPS</span>
+      <span style="opacity:0.4">|</span>
+      <span id="pingText" style="color:var(--cyan)">44 ms</span>
+    </div>
+    <div class="hud-pill mono" style="font-size:11px;color:var(--muted)">
+      HTML5 SINGLE-FILE
+    </div>
+  </div>
+
+  <!-- 1. VIP Activation Key Login Screen -->
+  <section id="loginScreen">
+    <div class="login-card">
+      <div class="emblem mono">CH</div>
+      <h1 class="login-title">CYBERHUD // VIP GATE</h1>
+      <p class="login-sub">Enter activation token to unlock ImGui Tactical Overlay</p>
+      <input id="keyInput" class="key-input mono" type="text" placeholder="VIP-CYBER-XXXX-XXXX-ARM64" autocomplete="off" />
+      <div id="keyError" class="error-msg mono"></div>
+      <div class="btn-row">
+        <button id="getKeyBtn" class="btn btn-cyan mono" type="button">GET KEY</button>
+        <button id="unlockBtn" class="btn btn-crimson mono" type="button">VERIFY &amp; UNLOCK</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Draggable Floating Bubble Icon -->
+  <button id="floatingBubble" type="button" aria-label="Toggle Mod Menu">
+    <div class="bubble-ring"><div class="bubble-core"></div></div>
+  </button>
+
+  <!-- 3 & 4 & 5. Cyberpunk Glassmorphism Floating Panel -->
+  <aside id="modPanel">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title">CYBERHUD // IMGUI v4.2</div>
+        <div id="panelStatus" class="panel-sub mono">VIP ACTIVE • arm64-v8a</div>
+      </div>
+      <button id="collapseBtn" class="collapse-btn mono" type="button">HIDE</button>
+    </div>
+
+    <div class="panel-body">
+      <div class="control-card">
+        <div class="toggle-row">
+          <div>
+            <div class="control-label">ESP Box &amp; Player Info</div>
+            <div class="control-desc">Live enemy hitboxes, HP bars &amp; tags</div>
+          </div>
+          <label class="switch">
+            <input id="espToggle" type="checkbox" checked />
+            <span class="slider-track"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="control-card">
+        <div class="toggle-row" style="margin-bottom:8px;">
+          <div>
+            <div class="control-label">Aimbot Smoothness &amp; FOV Circle</div>
+            <div class="control-desc">Dynamic targeting ring &amp; aim lock</div>
+          </div>
+          <label class="switch">
+            <input id="fovToggle" type="checkbox" checked />
+            <span class="slider-track cyan"></span>
+          </label>
+        </div>
+        <div class="range-header mono">
+          <span>FOV RADIUS</span>
+          <span id="fovVal" style="color:var(--cyan)">110 px</span>
+        </div>
+        <input id="fovSlider" type="range" min="45" max="175" value="110" />
+        <div class="range-header mono" style="margin-top:8px;">
+          <span>AIM SMOOTHNESS</span>
+          <span id="smoothVal" style="color:var(--crimson)">72%</span>
+        </div>
+        <input id="smoothSlider" type="range" min="10" max="100" value="72" />
+      </div>
+
+      <div class="control-card">
+        <div class="toggle-row">
+          <div>
+            <div class="control-label">Custom Pro Crosshair</div>
+            <div class="control-desc">Sharp center-screen tactical reticle</div>
+          </div>
+          <label class="switch">
+            <input id="crosshairToggle" type="checkbox" checked />
+            <span class="slider-track cyan"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="control-card">
+        <div class="toggle-row">
+          <div>
+            <div class="control-label">120 FPS &amp; Anti-Lag Booster</div>
+            <div class="control-desc">Stabilizes frame pacing &amp; ping HUD</div>
+          </div>
+          <label class="switch">
+            <input id="fpsToggle" type="checkbox" />
+            <span class="slider-track cyan"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Realistic Python & Memory Injection Terminal -->
+    <div class="terminal-dock">
+      <div class="terminal-head mono">
+        <span>PYTHON MEMORY TERMINAL</span>
+        <span id="hookBadge">IDLE</span>
+      </div>
+      <div id="terminalLog" class="mono"></div>
+      <button id="injectBtn" class="mono" type="button">INJECT PYTHON BYPASS</button>
+    </div>
+  </aside>
+
+  <script>
+    (function () {
+      const loginScreen = document.getElementById("loginScreen");
+      const keyInput = document.getElementById("keyInput");
+      const keyError = document.getElementById("keyError");
+      const getKeyBtn = document.getElementById("getKeyBtn");
+      const unlockBtn = document.getElementById("unlockBtn");
+
+      const topHud = document.getElementById("topHud");
+      const fpsPill = document.getElementById("fpsPill");
+      const fpsText = document.getElementById("fpsText");
+      const pingText = document.getElementById("pingText");
+
+      const bubble = document.getElementById("floatingBubble");
+      const modPanel = document.getElementById("modPanel");
+      const collapseBtn = document.getElementById("collapseBtn");
+
+      const espToggle = document.getElementById("espToggle");
+      const fovToggle = document.getElementById("fovToggle");
+      const fovSlider = document.getElementById("fovSlider");
+      const fovVal = document.getElementById("fovVal");
+      const smoothSlider = document.getElementById("smoothSlider");
+      const smoothVal = document.getElementById("smoothVal");
+      const crosshairToggle = document.getElementById("crosshairToggle");
+      const fpsToggle = document.getElementById("fpsToggle");
+
+      const terminalLog = document.getElementById("terminalLog");
+      const injectBtn = document.getElementById("injectBtn");
+      const hookBadge = document.getElementById("hookBadge");
+      const panelStatus = document.getElementById("panelStatus");
+
+      const canvas = document.getElementById("arenaCanvas");
+      const ctx = canvas.getContext("2d");
+
+      function logLine(cls, text) {
+        const now = new Date().toTimeString().slice(0, 8);
+        const div = document.createElement("div");
+        div.className = cls;
+        div.textContent = `[${now}] ${text}`;
+        terminalLog.appendChild(div);
+        terminalLog.scrollTop = terminalLog.scrollHeight;
+      }
+
+      logLine("log-info", "CyberHUD HTML5 Sandbox ready (arm64-v8a profile)");
+
+      // 1. VIP Login Gate
+      getKeyBtn.addEventListener("click", () => {
+        const hex = () => Math.floor(0x1000 + Math.random() * 0xefff).toString(16).toUpperCase();
+        keyInput.value = `VIP-CYBER-${hex()}-${hex()}-ARM64`;
+        keyError.textContent = "";
+      });
+
+      unlockBtn.addEventListener("click", () => {
+        const val = keyInput.value.trim().toUpperCase();
+        if (val.length < 8 || (!val.startsWith("VIP-") && !val.startsWith("CYBER-"))) {
+          keyError.textContent = "Invalid key. Tap GET KEY to auto-fill a valid VIP token.";
+          return;
+        }
+        loginScreen.style.display = "none";
+        topHud.style.display = "flex";
+        bubble.style.display = "grid";
+        modPanel.style.display = "flex";
+        logLine("log-ok", `VIP token verified: ${val.slice(0, 14)}***`);
+      });
+
+      // 2. Smooth Touch-Draggable Floating Bubble
+      let dragging = false;
+      let moved = false;
+      let startX = 0, startY = 0, origLeft = 14, origTop = 76;
+
+      bubble.addEventListener("pointerdown", (e) => {
+        dragging = true;
+        moved = false;
+        startX = e.clientX;
+        startY = e.clientY;
+        const rect = bubble.getBoundingClientRect();
+        origLeft = rect.left;
+        origTop = rect.top;
+        bubble.setPointerCapture(e.pointerId);
+      });
+
+      bubble.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+        const maxL = window.innerWidth - bubble.offsetWidth - 8;
+        const maxT = window.innerHeight - bubble.offsetHeight - 8;
+        bubble.style.left = Math.max(8, Math.min(maxL, origLeft + dx)) + "px";
+        bubble.style.top = Math.max(8, Math.min(maxT, origTop + dy)) + "px";
+      });
+
+      bubble.addEventListener("pointerup", () => {
+        if (!dragging) return;
+        dragging = false;
+        if (!moved) {
+          modPanel.style.display = modPanel.style.display === "none" ? "flex" : "none";
+        }
+      });
+
+      collapseBtn.addEventListener("click", () => {
+        modPanel.style.display = "none";
+      });
+
+      // Sliders & Toggles
+      fovSlider.addEventListener("input", () => {
+        fovVal.textContent = fovSlider.value + " px";
+      });
+      smoothSlider.addEventListener("input", () => {
+        smoothVal.textContent = smoothSlider.value + "%";
+      });
+      espToggle.addEventListener("change", () => {
+        logLine("log-info", `[CFG] ESP_Box -> ${espToggle.checked ? "ON" : "OFF"}`);
+      });
+      fpsToggle.addEventListener("change", () => {
+        fpsPill.classList.toggle("boosted", fpsToggle.checked);
+        logLine(fpsToggle.checked ? "log-ok" : "log-warn",
+          fpsToggle.checked ? "[SYS] 120Hz Booster & Anti-Lag ENGAGED" : "[SYS] 120Hz Booster OFF");
+      });
+
+      // Live Telemetry Updater
+      setInterval(() => {
+        const boosted = fpsToggle.checked;
+        const fps = boosted ? Math.floor(117 + Math.random() * 4) : Math.floor(55 + Math.random() * 7);
+        const ping = boosted ? Math.floor(11 + Math.random() * 5) : Math.floor(40 + Math.random() * 14);
+        fpsText.textContent = `${fps} FPS`;
+        pingText.textContent = `${ping} ms`;
+      }, 550);
+
+      // 5. Realistic Python & Memory Injection Terminal
+      let injecting = false;
+      injectBtn.addEventListener("click", () => {
+        if (injecting) return;
+        injecting = true;
+        injectBtn.disabled = true;
+        injectBtn.classList.remove("done");
+        injectBtn.textContent = "EXECUTING core_hook.py...";
+        hookBadge.textContent = "RUNNING";
+        hookBadge.style.color = "var(--amber)";
+
+        const steps = [
+          ["log-cmd", "$ python3 core_hook.py --arch arm64-v8a"],
+          ["log-info", "[*] Loading pymem & frida v16.5.2 bindings..."],
+          ["log-hex", "[+] Found libil2cpp.so base @ 0x7B4E200000"],
+          ["log-hex", "[+] Resolved ESP_WorldToScreen -> 0x02A4F1C8"],
+          ["log-hex", "[+] Resolved Aim_FOV_Clamp    -> 0x018C9040"],
+          ["log-warn", "[*] Patching anti-cheat CRC32 checksums..."],
+          ["log-ok", "[✔] SUCCESS! Python memory hooks active (12.4ms)"]
+        ];
+
+        steps.forEach(([cls, msg], idx) => {
+          setTimeout(() => {
+            logLine(cls, msg);
+            if (idx === steps.length - 1) {
+              injecting = false;
+              injectBtn.disabled = false;
+              injectBtn.classList.add("done");
+              injectBtn.textContent = "SUCCESS! RE-RUN PYTHON BYPASS";
+              hookBadge.textContent = "HOOKED";
+              hookBadge.style.color = "var(--green)";
+              panelStatus.textContent = "PY_HOOK: VERIFIED • arm64-v8a";
+              panelStatus.style.color = "var(--green)";
+            }
+          }, (idx + 1) * 320);
+        });
+      });
+
+      // 4. Live Tactical Arena Canvas (ESP Hitboxes, HP Bars, FOV Circle, Pro Crosshair)
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = window.innerWidth * dpr;
+        canvas.height = window.innerHeight * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+
+      function render(ts) {
+        const t = ts * 0.001;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const cx = w / 2;
+        const cy = h / 2;
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Background Grid
+        ctx.strokeStyle = "rgba(39, 49, 74, 0.28)";
+        ctx.lineWidth = 1;
+        for (let x = (w % 48) / 2; x < w; x += 48) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+        for (let y = (h % 48) / 2; y < h; y += 48) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+
+        const targets = [
+          { name: "SPECTRE_01", x: w * (0.5 + 0.27 * Math.cos(t * 0.85)), y: h * (0.44 + 0.16 * Math.sin(t * 1.25)), hp: Math.round(72 + 24 * Math.sin(t * 0.9)), dist: Math.round(28 + 10 * Math.sin(t * 0.7)) },
+          { name: "VORTEX_02", x: w * (0.26 + 0.14 * Math.sin(t * 0.65 + 1.2)), y: h * (0.30 + 0.11 * Math.cos(t * 0.95)), hp: Math.round(58 + 28 * Math.cos(t * 0.7)), dist: Math.round(44 + 12 * Math.cos(t * 0.5)) },
+          { name: "NYX_03", x: w * (0.74 + 0.12 * Math.cos(t * 0.75 + 2.4)), y: h * (0.60 + 0.13 * Math.sin(t * 1.05)), hp: Math.round(84 + 14 * Math.sin(t * 1.1)), dist: Math.round(19 + 8 * Math.sin(t * 0.8)) }
+        ];
+
+        const fovR = Number(fovSlider.value);
+        let lockPt = null;
+        let bestD = Infinity;
+
+        targets.forEach((tg) => {
+          const bw = 54, bh = 90;
+          const left = tg.x - bw / 2;
+          const top = tg.y - bh / 2;
+          const headY = tg.y - bh * 0.30;
+          const d = Math.hypot(tg.x - cx, headY - cy);
+          const inFov = d <= fovR;
+          if (fovToggle.checked && inFov && d < bestD) {
+            bestD = d;
+            lockPt = { x: tg.x, y: headY };
+          }
+
+          // Actor silhouette
+          ctx.fillStyle = "rgba(40, 52, 80, 0.78)";
+          ctx.beginPath(); ctx.arc(tg.x, headY, 11, 0, Math.PI * 2); ctx.fill();
+          ctx.fillRect(tg.x - 14, headY + 14, 28, 34);
+
+          if (espToggle.checked) {
+            const col = inFov ? "#00f0ff" : "#ff2a4b";
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 2;
+            const c = 14;
+            // Corner ESP Box
+            ctx.beginPath();
+            ctx.moveTo(left, top + c); ctx.lineTo(left, top); ctx.lineTo(left + c, top);
+            ctx.moveTo(left + bw - c, top); ctx.lineTo(left + bw, top); ctx.lineTo(left + bw, top + c);
+            ctx.moveTo(left, top + bh - c); ctx.lineTo(left, top + bh); ctx.lineTo(left + c, top + bh);
+            ctx.moveTo(left + bw - c, top + bh); ctx.lineTo(left + bw, top + bh); ctx.lineTo(left + bw, top + bh - c);
+            ctx.stroke();
+
+            // HP Bar
+            const hpPct = Math.max(0.15, tg.hp / 100);
+            ctx.fillStyle = "rgba(6, 7, 11, 0.85)";
+            ctx.fillRect(left - 8, top, 4, bh);
+            ctx.fillStyle = tg.hp >= 65 ? "#00ff9c" : tg.hp >= 35 ? "#ffb800" : "#ff2a4b";
+            ctx.fillRect(left - 8, top + bh * (1 - hpPct), 4, bh * hpPct);
+
+            // Name & Info
+            ctx.font = "600 10px monospace";
+            ctx.fillStyle = "#f3f6ff";
+            ctx.textAlign = "center";
+            ctx.fillText(`${tg.name} [${tg.dist}m] ${tg.hp}HP`, tg.x, top - 6);
+          }
+        });
+
+        // FOV Circle
+        if (fovToggle.checked) {
+          ctx.save();
+          ctx.strokeStyle = lockPt ? "#ff2a4b" : "#00f0ff";
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([10, 6]);
+          ctx.lineDashOffset = -t * 32;
+          ctx.beginPath();
+          ctx.arc(cx, cy, fovR, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+
+          if (lockPt) {
+            ctx.strokeStyle = "#ff2a4b";
+            ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(lockPt.x, lockPt.y); ctx.stroke();
+          }
+        }
+
+        // Pro Crosshair
+        if (crosshairToggle.checked) {
+          ctx.strokeStyle = "#00f0ff";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(cx - 14, cy); ctx.lineTo(cx - 5, cy);
+          ctx.moveTo(cx + 5, cy); ctx.lineTo(cx + 14, cy);
+          ctx.moveTo(cx, cy + 5); ctx.lineTo(cx, cy + 14);
+          ctx.stroke();
+          ctx.fillStyle = "#ff2a4b";
+          ctx.beginPath(); ctx.arc(cx, cy, 2.5, 0, Math.PI * 2); ctx.fill();
+        }
+
+        requestAnimationFrame(render);
+      }
+
+      requestAnimationFrame(render);
+    })();
+  </script>
+</body>
+</html>
